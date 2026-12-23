@@ -14,20 +14,38 @@ exports.list = async (req, res) => {
   res.json({ todos: rows.map(toTodo) });
 };
 
+// Counting and adding happen in one transaction. It locks the user's row first, so two
+// requests at the same moment wait for each other and cannot both pass the limit.
+async function insertTodo(userId, text) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+    const [[{ count }]] = await connection.query(
+      'SELECT COUNT(*) AS count FROM todos WHERE user_id = ?',
+      [userId]
+    );
+    if (count >= MAX_TODOS) {
+      throw new AppError(`You can keep up to ${MAX_TODOS} to-dos. Delete some first.`, 400);
+    }
+    const [result] = await connection.query('INSERT INTO todos (user_id, text) VALUES (?, ?)', [
+      userId,
+      text,
+    ]);
+    await connection.commit();
+    return result.insertId;
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
 exports.create = async (req, res) => {
   const text = requireText(req.body?.text, 'To-do', 200);
-  const [[{ count }]] = await pool.query('SELECT COUNT(*) AS count FROM todos WHERE user_id = ?', [
-    req.user.id,
-  ]);
-  if (count >= MAX_TODOS) {
-    throw new AppError(`You can keep up to ${MAX_TODOS} to-dos. Delete some first.`, 400);
-  }
-
-  const [result] = await pool.query('INSERT INTO todos (user_id, text) VALUES (?, ?)', [
-    req.user.id,
-    text,
-  ]);
-  res.status(201).json({ todo: { id: result.insertId, text, is_done: false } });
+  const id = await insertTodo(req.user.id, text);
+  res.status(201).json({ todo: { id, text, is_done: false } });
 };
 
 exports.setDone = async (req, res) => {

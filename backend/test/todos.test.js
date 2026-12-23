@@ -24,20 +24,41 @@ describe('To-dos API', () => {
     expect(res.body.todos).to.deep.equal([{ id: 1, text: 'Buy milk', is_done: true }]);
   });
 
+  // A fake connection for the transaction that adds a to-do
+  function fakeConnection(count) {
+    const connection = {
+      beginTransaction: sinon.stub().resolves(),
+      commit: sinon.stub().resolves(),
+      rollback: sinon.stub().resolves(),
+      release: sinon.stub(),
+      query: sinon.stub(),
+    };
+    connection.query.onCall(0).resolves([[{ id: 1 }]]);
+    connection.query.onCall(1).resolves([[{ count }]]);
+    connection.query.onCall(2).resolves([{ insertId: 4 }]);
+    sinon.stub(pool, 'getConnection').resolves(connection);
+    return connection;
+  }
+
   it('adds a to-do', async () => {
-    query.onFirstCall().resolves([[{ count: 0 }]]);
-    query.onSecondCall().resolves([{ insertId: 4 }]);
+    const connection = fakeConnection(99);
     const res = await send('post', '/api/todos').send({ text: ' Buy milk ' });
     expect(res.status).to.equal(201);
     expect(res.body.todo).to.deep.equal({ id: 4, text: 'Buy milk', is_done: false });
+    expect(connection.query.firstCall.args[0]).to.include('FOR UPDATE');
+    expect(connection.commit.calledOnce).to.equal(true);
+    expect(connection.release.calledOnce).to.equal(true);
   });
 
   it('refuses an empty to-do, or more than 100', async () => {
-    query.resolves([[{ count: 100 }]]);
+    const connection = fakeConnection(100);
     const empty = await send('post', '/api/todos').send({ text: ' ' });
     const tooMany = await send('post', '/api/todos').send({ text: 'One more' });
     expect(empty.body.message).to.equal('To-do is required');
     expect(tooMany.status).to.equal(400);
+    expect(connection.query.callCount).to.equal(2); // nothing was inserted
+    expect(connection.rollback.calledOnce).to.equal(true);
+    expect(connection.release.calledOnce).to.equal(true);
   });
 
   it('ticks and deletes a to-do of the logged-in user', async () => {
