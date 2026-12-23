@@ -1,0 +1,319 @@
+/* The page of one note: a coloured top, a white sheet, and the format bar */
+
+.note-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--card);
+  color: var(--night);
+  transition: background 0.3s;
+}
+.note-bar,
+.note-head,
+.writing {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+.note-head,
+.writing {
+  animation: rise 0.4s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.note-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+}
+.note-page .icon-button {
+  background: var(--night);
+  color: #fff;
+}
+.save-status {
+  margin: 0 auto;
+  font-weight: 600;
+}
+.save-status button {
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #c22f1d;
+  color: #fff;
+}
+.note-title {
+  display: block;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--title-font);
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  resize: none;
+  outline: none;
+  field-sizing: content; /* grows with the text */
+}
+.note-title::placeholder {
+  color: rgb(23 19 31 / 60%);
+}
+.note-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.2rem;
+  padding: 1rem 0 1.5rem;
+}
+.note-options > input {
+  width: 180px;
+  height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+}
+.note-options ::placeholder {
+  color: #625b70;
+}
+.swatches {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night);
+}
+.swatches label {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--night);
+  border-radius: 50%;
+  background: var(--card);
+  cursor: pointer;
+  transition: transform 0.25s var(--bounce);
+}
+.swatches label:hover {
+  transform: scale(1.18);
+}
+.swatches label:has(:checked) {
+  box-shadow: 0 0 0 2px #fff;
+}
+.swatches label:has(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--violet);
+}
+.swatches input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.word-count {
+  margin-left: auto;
+  font-weight: 500;
+}
+.note-sheet {
+  flex: 1;
+  padding: 2rem 0 8rem;
+  border-radius: 36px 36px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* The bar stays at the bottom. Spoken words appear above it while they are recognised. */
+.format-area {
+  position: fixed;
+  z-index: 5;
+  right: 0;
+  bottom: 1.25rem;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  pointer-events: none;
+}
+.format-area > * {
+  max-width: 100%;
+  pointer-events: auto;
+}
+.format-bar {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.45rem;
+  border-radius: 20px;
+  background: var(--night);
+  color: #fff;
+  overflow-x: auto;
+  scrollbar-width: none;
+  animation: bar-in 0.45s 0.1s var(--bounce) backwards;
+}
+[data-theme='dark'] .format-bar {
+  background: #0e0b14;
+}
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+.format-bar button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font-weight: 700;
+}
+.format-bar button:hover {
+  background: #332b42;
+}
+.format-bar button[aria-pressed='true'] {
+  background: var(--sky);
+  color: var(--night);
+}
+.format-bar .mic {
+  margin-left: 0.4rem;
+}
+.format-bar .mic[aria-pressed='true'] {
+  background: var(--coral);
+  animation: listening 1.2s infinite;
+}
+@keyframes listening {
+  50% {
+    background: #ff6a55;
+  }
+}
+.heard {
+  max-width: 560px;
+  padding: 0.6rem 1.2rem;
+  border-radius: 18px;
+  background: var(--coral);
+  color: var(--night);
+  font-weight: 500;
+  unicode-bidi: plaintext;
+}
+.dictation-error {
+  max-width: 860px;
+  margin: 0 auto 1rem;
+  padding: 0 1.25rem;
+  color: var(--danger);
+}
+
+/* What the user writes */
+.tiptap {
+  min-height: 45vh;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+/* Urdu lines start on the right, English lines on the left */
+.tiptap :is(p, h1, h2, h3) {
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+.tiptap > * + * {
+  margin-top: 0.8rem;
+}
+.tiptap h1 {
+  font-size: 1.9rem;
+}
+.tiptap h2 {
+  font-size: 1.55rem;
+}
+.tiptap h3 {
+  font-size: 1.25rem;
+}
+.tiptap mark {
+  padding: 0 0.15em;
+  border-radius: 4px;
+  background: var(--sun);
+  color: var(--night);
+}
+.tiptap blockquote {
+  margin: 0.8rem 0 0;
+  padding: 0.8rem 1.2rem;
+  border-radius: 16px;
+  background: var(--field);
+}
+.tiptap pre {
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--night);
+  color: #fff;
+  white-space: pre-wrap;
+}
+.tiptap ul[data-type='taskList'] {
+  padding: 0;
+  list-style: none;
+}
+.tiptap li[data-checked] {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0.3rem 0;
+}
+.tiptap li[data-checked] > div {
+  flex: 1;
+  min-width: 0;
+}
+.tiptap li[data-checked] input {
+  width: 20px;
+  height: 20px;
+  margin: 0.25rem 0 0;
+  accent-color: var(--violet);
+  cursor: pointer;
+}
+.tiptap li[data-checked='true'] > div {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* Paper and PDF: only the title and the text, always dark on white */
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --ink: #17131f;
+    --muted: #625b70;
+    --surface: #ffffff;
+    --page: #ffffff;
+    --field: #f3f0f8;
+  }
+  .note-bar,
+  .note-options,
+  .format-area {
+    display: none;
+  }
+  .note-page {
+    min-height: 0;
+    background: none;
+    transition: none;
+  }
+  .note-sheet {
+    padding: 1rem 0;
+    border-radius: 0;
+  }
+}
