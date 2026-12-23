@@ -85,7 +85,15 @@ exports.changePassword = async (req, res) => {
   }
 
   const hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
-  await pool.query('UPDATE users SET password = ? WHERE id = ?', [hash, req.user.id]);
+  // Only replace the password that was checked above, in case another request changed it since
+  const [result] = await pool.query('UPDATE users SET password = ? WHERE id = ? AND password = ?', [
+    hash,
+    req.user.id,
+    rows[0].password,
+  ]);
+  if (!result.affectedRows) {
+    throw new AppError('Your password was just changed somewhere else', 409);
+  }
   logger.info({ userId: req.user.id }, 'Password changed');
   res.json({ message: 'Password changed' });
 };

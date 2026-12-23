@@ -14,7 +14,8 @@ function requireText(value, label, maxLength) {
 }
 
 function requireEmail(value) {
-  const email = requireText(value, 'Email', 150).toLowerCase();
+  // Lowercase first: a few letters, such as İ, become longer
+  const email = requireText(typeof value === 'string' ? value.toLowerCase() : '', 'Email', 150);
   if (!EMAIL_PATTERN.test(email)) throw new AppError('Email is not valid', 400);
   return email;
 }

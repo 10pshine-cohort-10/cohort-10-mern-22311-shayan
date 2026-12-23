@@ -46,6 +46,11 @@ describe('Auth API', () => {
       ['no name', { name: ' ' }, 'Name is required'],
       ['a name that is too long', { name: 'a'.repeat(101) }, 'Name must be at most 100 characters'],
       ['a bad email', { email: 'sara@test' }, 'Email is not valid'],
+      [
+        'an email that gets too long in lowercase',
+        { email: `${'İ'.repeat(50)}@${'a'.repeat(50)}.com` },
+        'Email must be at most 150 characters',
+      ],
       ['an email that is not text', { email: { a: 1 } }, 'Email is required'],
       ['a short password', { password: 'short' }, 'Password must be at least 8 characters'],
       ['a password that is too long', { password: 'a'.repeat(73) }, 'Password is too long'],
@@ -129,6 +134,31 @@ describe('Auth API', () => {
 
     const changePassword = (body) =>
       request(app).put('/api/auth/password').set('Authorization', bearer()).send(body);
+
+    it('does not overwrite a password that another request just changed', async () => {
+      query.onFirstCall().resolves([[{ password: hash }]]);
+      query.onSecondCall().resolves([{ affectedRows: 0 }]);
+      const res = await changePassword({
+        currentPassword: 'secret-123',
+        newPassword: 'new-secret-123',
+      });
+      expect(res.status).to.equal(409);
+      expect(query.secondCall.args[1].slice(1)).to.deep.equal([1, hash]);
+    });
+
+    it('stops password guesses after 10 wrong tries, for that account only', async () => {
+      query.resolves([[{ password: hash }]]);
+      const guess = (userId) =>
+        request(app)
+          .put('/api/auth/password')
+          .set('Authorization', bearer(userId))
+          .send({ currentPassword: 'wrong-password', newPassword: 'new-secret-123' });
+
+      for (let i = 0; i < 10; i += 1) expect((await guess(50)).status).to.equal(400);
+
+      expect((await guess(50)).status).to.equal(429);
+      expect((await guess(51)).status).to.equal(400);
+    });
 
     it('changes the password', async () => {
       query.onFirstCall().resolves([[{ password: hash }]]);
