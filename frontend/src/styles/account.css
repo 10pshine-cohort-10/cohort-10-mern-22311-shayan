@@ -1,0 +1,136 @@
+/* Login, sign up and profile */
+
+.auth-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.auth-art {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 1.5rem 2rem;
+  background: var(--violet);
+  color: #fff;
+}
+.auth-art .notepad {
+  place-self: center;
+  max-width: 400px;
+}
+.auth-form {
+  display: grid;
+  align-content: center;
+  gap: 1.1rem;
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+.auth-form > label,
+.panel label,
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.auth-form label,
+.panel label > span {
+  font-weight: 600;
+}
+.auth-form input,
+.panel input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--field);
+  font-weight: 400;
+}
+.auth-form input:focus,
+.panel input:focus {
+  border-color: var(--violet);
+  outline: none;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 3.2rem;
+}
+.password button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.profile-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  border-radius: 28px;
+  background: var(--lilac);
+  color: var(--night);
+  overflow-wrap: anywhere;
+}
+.profile-head div {
+  min-width: 0;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px 24px 38px 24px;
+  background: var(--violet);
+  color: #fff;
+  font-family: var(--title-font);
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+.panel {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.5rem;
+  border: 2px solid var(--line);
+  border-radius: 28px;
+}
+.panel h2 {
+  font-size: 1.4rem;
+}
+.panel .button {
+  justify-self: start;
+}
+
+@media (max-width: 860px) {
+  .auth-page,
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-page {
+    grid-template-rows: auto 1fr;
+  }
+  .auth-art {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+  }
+  .auth-art .notepad {
+    width: 130px;
+    margin: 0;
+  }
+  .auth-form {
+    align-content: start;
+  }
+}
