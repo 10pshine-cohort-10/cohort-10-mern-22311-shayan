@@ -1,0 +1,251 @@
+/* The side menu, the page header with its search box, and the quick search */
+
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  height: 100vh;
+  padding: 1.5rem 1rem;
+  background: var(--night);
+  color: #fff;
+}
+[data-theme='dark'] .sidebar {
+  background: #0e0b14;
+}
+.sidebar .logo {
+  padding-left: 0.5rem;
+}
+.sidebar nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  color: #cfc8dc;
+  font-weight: 500;
+  text-decoration: none;
+}
+.sidebar nav a:hover {
+  color: #fff;
+}
+.sidebar nav a.active {
+  background: #332b42;
+  color: #fff;
+}
+.sidebar nav .new-note {
+  margin-bottom: 0.75rem;
+  background: var(--sky);
+  color: var(--night);
+  font-weight: 700;
+}
+.sidebar nav .new-note:hover {
+  background: #86d9ff;
+  color: var(--night);
+}
+.new-note .lucide {
+  transition: transform 0.4s var(--bounce);
+}
+.new-note:hover .lucide {
+  transform: rotate(90deg);
+}
+.sidebar-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.sidebar .icon-button {
+  background: #332b42;
+  color: #fff;
+}
+.quick-button {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.75rem;
+  height: 44px;
+  padding: 0 0.7rem 0 0.9rem;
+  border: 0;
+  border-radius: 14px;
+  background: #332b42;
+  color: #fff;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.quick-button kbd {
+  margin-left: auto;
+  padding: 0 0.4rem;
+  background: var(--night);
+  color: #cfc8dc;
+}
+
+.content {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 3vw, 2.5rem) 5rem;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+.page-head h1 {
+  overflow-wrap: anywhere;
+}
+.search {
+  display: flex;
+  flex: 0 1 320px;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--field);
+}
+.search:focus-within {
+  outline: 3px solid var(--violet);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+.quick {
+  width: min(calc(100% - 2rem), 560px);
+  margin-top: 14vh;
+  padding: 0.75rem;
+}
+.quick [role='listbox'] {
+  display: grid;
+  max-height: 50vh;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.quick [role='listbox'] p {
+  padding: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+.quick [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.quick [role='option'][aria-selected='true'] {
+  background: var(--field);
+}
+.quick-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px 10px 16px 10px;
+  background: var(--card);
+  color: var(--night);
+}
+.quick-icon.color-night {
+  color: #fff;
+}
+[data-theme='dark'] .quick-icon.color-night {
+  --card: #443a57;
+}
+
+@media (max-width: 860px) {
+  /* The side menu becomes a bar at the bottom */
+  .shell {
+    display: block;
+  }
+  .sidebar {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    padding: 0.7rem 1rem;
+  }
+  .sidebar .logo {
+    padding: 0;
+  }
+  .sidebar nav {
+    position: fixed;
+    z-index: 5;
+    right: 0;
+    bottom: 1rem;
+    left: 0;
+    display: flex;
+    width: max-content;
+    margin: 0 auto;
+    padding: 0.45rem;
+    border-radius: 999px;
+    background: var(--night);
+  }
+  .sidebar nav a {
+    padding: 0.75rem 1rem;
+    border-radius: 999px;
+  }
+  .sidebar nav .new-note {
+    order: 1;
+    margin: 0;
+  }
+  .sidebar nav a[href='/trash'],
+  .sidebar nav a[href='/profile'] {
+    order: 2;
+  }
+  .sidebar nav a span,
+  .quick-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sidebar-foot {
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .quick-button {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .quick-button kbd,
+  .search kbd {
+    display: none;
+  }
+  .content {
+    padding-bottom: 7rem;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+}

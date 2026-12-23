@@ -1,0 +1,294 @@
+/* Colours, basic elements, and the pieces that every page shares. */
+
+/* The named note colours stay the same in both themes, always with dark text on top. */
+:root {
+  --violet: #8a3ffc;
+  --violet-deep: #6d22dc;
+  --sky: #5ccbff;
+  --sun: #ffd84d;
+  --coral: #ff9d8a;
+  --mint: #7fe3b4;
+  --lilac: #cbb5ff;
+  --night: #17131f;
+
+  --ink: var(--night);
+  --muted: #625b70;
+  --line: #ddd8e6;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --field: #f3f0f8;
+  --link: var(--violet-deep);
+  --danger: #c22f1d;
+  --solid: var(--night); /* main buttons */
+  --on-solid: #ffffff;
+  --title-font: 'Gabarito Variable', 'Onest Variable', sans-serif;
+  --bounce: cubic-bezier(0.3, 1.4, 0.5, 1);
+
+  color: var(--ink);
+  background: var(--page);
+  font-family: 'Onest Variable', 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.5;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #f6f3fb;
+  --muted: #b3abc2;
+  --line: #3b3449;
+  --page: #17131f;
+  --surface: #221c2d;
+  --field: #2b2438;
+  --link: var(--lilac);
+  --danger: #ff9d8a;
+  --solid: #ffffff;
+  --on-solid: var(--night);
+}
+
+.color-lilac {
+  --card: var(--lilac);
+}
+.color-sky {
+  --card: var(--sky);
+}
+.color-sun {
+  --card: var(--sun);
+}
+.color-coral {
+  --card: var(--coral);
+}
+.color-mint {
+  --card: var(--mint);
+}
+.color-paper {
+  --card: #ece8f2;
+}
+.color-night {
+  --card: var(--night);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--title-font);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 700;
+}
+a {
+  color: var(--link);
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+kbd {
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
+.lucide {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s var(--bounce);
+}
+.button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.button.dark {
+  background: var(--night);
+  color: #fff;
+}
+.button.light {
+  background: #fff;
+  color: var(--night);
+}
+.button.secondary {
+  background: var(--field);
+  color: var(--ink);
+}
+.button.danger {
+  background: #c22f1d;
+  color: #fff;
+}
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--on-solid);
+  text-decoration: none;
+  transition: transform 0.2s var(--bounce);
+}
+.icon-button:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  font-family: var(--title-font);
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.logo svg {
+  width: 34px;
+  transition: transform 0.3s var(--bounce);
+}
+.logo:hover svg {
+  transform: rotate(-10deg) scale(1.1);
+}
+.hint {
+  color: var(--muted);
+}
+.error {
+  color: var(--danger);
+}
+.success {
+  color: var(--link);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.page-message {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.page-message .notepad {
+  width: 210px;
+}
+.page-message .actions {
+  justify-content: center;
+}
+
+dialog {
+  width: min(calc(100% - 2rem), 420px);
+  padding: 1.75rem;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog[open] {
+  animation: dialog-in 0.25s var(--bounce);
+}
+dialog::backdrop {
+  background: rgb(23 19 31 / 60%);
+}
+dialog > p {
+  margin: 0.75rem 0 1.5rem;
+  overflow-wrap: anywhere;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+/* The mascot. Notepad.jsx sets --eye-x and --eye-y while the mouse moves. */
+.notepad {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pupil {
+  transform: translate(var(--eye-x, 0), var(--eye-y, 0));
+  transition: transform 0.1s;
+}
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s infinite;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* For people who ask their system for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
