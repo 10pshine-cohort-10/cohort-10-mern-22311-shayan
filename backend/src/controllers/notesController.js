@@ -18,6 +18,11 @@ const VIEWS = {
   trash: 'deleted_at IS NOT NULL',
 };
 
+// Content is stored as HTML. For searching, remove the tags first and then turn &lt; &gt;
+// and &amp; back into < > and &, so "strong" or "amp" only match words the user can see.
+const PLAIN_CONTENT = `REPLACE(REPLACE(REPLACE(
+  REGEXP_REPLACE(content, '<[^>]*>', ''), '&lt;', '<'), '&gt;', '>'), '&amp;', '&')`;
+
 // Every query below also checks user_id, so users can only reach their own notes.
 
 // MySQL stores booleans as 0 and 1
@@ -75,14 +80,8 @@ function buildFilter(userId, query) {
     params.push(category);
   }
   if (search) {
-    // Content is stored as HTML, where & < > are written as entities
-    const htmlSearch = search
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
-    // Tags are removed before matching, so searching "strong" does not match <strong>
-    conditions.push("(title LIKE ? OR REGEXP_REPLACE(content, '<[^>]*>', '') LIKE ?)");
-    params.push(toLikePattern(search), toLikePattern(htmlSearch));
+    conditions.push(`(title LIKE ? OR ${PLAIN_CONTENT} LIKE ?)`);
+    params.push(toLikePattern(search), toLikePattern(search));
   }
   return { where: conditions.join(' AND '), params };
 }

@@ -40,11 +40,11 @@ describe('Notes API', () => {
     expect(res.body).to.deep.equal({ notes: [], total: 0, page: 1, totalPages: 1 });
   });
 
-  it('escapes wildcards and HTML characters in the search text', async () => {
+  it('escapes wildcards in the search text', async () => {
     query.onFirstCall().resolves([[{ total: 0 }]]);
     query.onSecondCall().resolves([[]]);
     await send('get', '/api/notes').query({ search: '50% & up' });
-    expect(query.firstCall.args[1]).to.deep.equal([1, '%50\\% & up%', '%50\\% &amp; up%']);
+    expect(query.firstCall.args[1]).to.deep.equal([1, '%50\\% & up%', '%50\\% & up%']);
   });
 
   it('filters by view and category', async () => {
