@@ -35,6 +35,7 @@ async function main() {
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+    allowPublicKeyRetrieval: process.env.DB_HOST === 'localhost', // see src/config/db.js
     multipleStatements: true, // schema.sql holds several statements
   });
 
