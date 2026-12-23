@@ -83,8 +83,15 @@ describe('notes', () => {
 
 describe('companion', () => {
   test('says how the day looks', async () => {
+    jest.spyOn(Date.prototype, 'getHours').mockReturnValue(10);
     openLoggedIn();
     expect(await screen.findByText('Only 1 to-do left. You can do this.')).toBeInTheDocument();
+  });
+
+  test('sleeps at night', async () => {
+    jest.spyOn(Date.prototype, 'getHours').mockReturnValue(2);
+    openLoggedIn();
+    expect(await screen.findByText('Zzz... wake me if you have an idea.')).toBeInTheDocument();
   });
 
   test('asks a question that becomes the title of a new note', async () => {
