@@ -66,6 +66,20 @@ describe('Live updates', () => {
     expect(received).to.deep.equal([]);
   });
 
+  it('ignores a sender id that is not a tab of the user', async () => {
+    const [tab, stranger] = await Promise.all([connectUser(1), connectUser(2)]);
+
+    for (const senderId of ['user:1', stranger.id]) {
+      const arrived = once(tab, 'todos:changed', { signal: AbortSignal.timeout(1000) });
+      await request(url)
+        .patch('/api/todos/4')
+        .set('Authorization', bearer(1))
+        .set('X-Socket-Id', senderId)
+        .send({ done: true });
+      await arrived;
+    }
+  });
+
   it('stays quiet when a change fails', async () => {
     const socket = await connectUser(1);
     let calls = 0;
@@ -79,6 +93,12 @@ describe('Live updates', () => {
     expect(res.status).to.equal(400);
     expect(calls).to.equal(0);
   });
+
+  it('closes the connection when the token expires', async () => {
+    const socket = await connect(bearer(1, '2s').replace('Bearer ', ''));
+    const [reason] = await once(socket, 'disconnect', { signal: AbortSignal.timeout(3000) });
+    expect(reason).to.equal('io server disconnect');
+  }).timeout(4000);
 
   it('refuses a connection without a valid token', async () => {
     const error = await connect('fake').catch((err) => err);
