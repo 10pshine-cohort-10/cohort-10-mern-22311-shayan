@@ -4,7 +4,11 @@ export const getTheme = () => document.documentElement.dataset.theme || 'light';
 
 export function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem(THEME_KEY, theme);
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // The browser storage is full or blocked. The theme still works until the page closes.
+  }
   window.dispatchEvent(new Event('theme-change'));
 }
 

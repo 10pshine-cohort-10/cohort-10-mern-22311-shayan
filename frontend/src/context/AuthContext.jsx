@@ -15,19 +15,25 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     clearToken();
     setUser(null);
+    setStatus('ready');
   }, []);
   useWindowEvent('session-expired', logout);
 
   // After a page refresh the token is still saved, so ask the server who it belongs to
   useEffect(() => {
-    if (!getToken()) return;
+    const token = getToken();
+    if (!token) return;
+    // The user may log out or switch accounts while the answer is on its way
+    const isOld = () => getToken() !== token;
 
     const loadUser = async () => {
       try {
         const data = await authApi.me();
+        if (isOld()) return;
         setUser(data.user);
         setStatus('ready');
       } catch (err) {
+        if (isOld()) return;
         // 401 and 404 mean the login is no longer valid. Anything else is a server problem.
         const isInvalid = err.status === 401 || err.status === 404;
         if (isInvalid) logout();
@@ -63,6 +69,7 @@ export function AuthProvider({ children }) {
   const signIn = useCallback((data) => {
     saveToken(data.token);
     setUser(data.user);
+    setStatus('ready');
   }, []);
 
   const value = useMemo(

@@ -4,7 +4,7 @@ import { ArrowLeft, Download, Printer } from 'lucide-react';
 import useAutosave from '../hooks/useAutosave';
 import usePageTitle from '../hooks/usePageTitle';
 import useWindowEvent from '../hooks/useWindowEvent';
-import { notesApi } from '../utils/api';
+import { getToken, notesApi } from '../utils/api';
 import { COLORS } from '../utils/colors';
 import { announce } from '../utils/live';
 import { countWords, downloadNote } from '../utils/noteText';
@@ -27,6 +27,8 @@ export default function NoteEditor({ note, categories }) {
   const [isLeaving, setIsLeaving] = useState(false);
   const noteId = useRef(note.id); // empty until a new note is saved for the first time
   const serverCopy = useRef(JSON.stringify(toDraft(note)));
+  const loginToken = useRef(getToken()); // the login that opened this note
+  const version = useRef(0); // goes up with every save and every load
   const isOpen = useRef(true);
   const titleRef = useRef(null);
   const editorRef = useRef(null);
@@ -48,6 +50,9 @@ export default function NoteEditor({ note, categories }) {
   }, [note]);
 
   const save = useCallback(async (current) => {
+    // Another tab may have switched accounts. This note must not end up in that account.
+    if (getToken() !== loginToken.current) throw new Error('The login has changed');
+    version.current += 1;
     const body = { ...current, title: current.title.trim() || 'Untitled' };
     const { note: stored } = noteId.current
       ? await notesApi.update(noteId.current, body)
@@ -70,11 +75,15 @@ export default function NoteEditor({ note, categories }) {
   // changes here that are not saved yet.
   const followOtherWindow = useCallback(async () => {
     if (!noteId.current || isDirty()) return;
+    version.current += 1;
+    const startedAt = version.current;
     try {
       const { note: remote } = await notesApi.get(noteId.current);
       const next = toDraft(remote);
       const copy = JSON.stringify(next);
-      if (isDirty() || copy === serverCopy.current) return;
+      // Skip an answer that is older than a save or another load
+      const isOld = version.current !== startedAt;
+      if (isOld || isDirty() || copy === serverCopy.current) return;
 
       serverCopy.current = copy;
       accept(next);

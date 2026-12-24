@@ -28,7 +28,8 @@ export default function ProfilePage() {
     event.preventDefault();
     try {
       const data = await authApi.updateProfile({ name });
-      setUser((current) => ({ ...current, ...data.user }));
+      // Ignore the answer if someone else is logged in by now, or nobody
+      setUser((current) => (current?.id === data.user.id ? { ...current, ...data.user } : current));
       setNameMessage({ type: 'success', text: 'Name saved.' });
     } catch (err) {
       setNameMessage({ type: 'error', text: err.message });

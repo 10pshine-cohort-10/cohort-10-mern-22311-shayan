@@ -28,8 +28,10 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   });
 
   if (!response.ok) {
-    // The login expired: AuthContext listens for this and shows the login page
-    if (response.status === 401 && token) window.dispatchEvent(new Event('session-expired'));
+    // The login expired: AuthContext listens for this and shows the login page.
+    // A late answer to an older login must not end the new one.
+    const isCurrent = token && token === getToken();
+    if (response.status === 401 && isCurrent) window.dispatchEvent(new Event('session-expired'));
     const error = new Error(data?.message || 'Could not reach the server. Please try again.');
     error.status = response.status;
     throw error;

@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { notesApi, todosApi } from '../utils/api';
-import { mockServer, note, openLoggedIn, pageOf } from './helpers';
+import { dragBy, mockBoardSize, mockServer, note, openLoggedIn, pageOf } from './helpers';
 
 mockServer();
 
@@ -72,6 +72,34 @@ describe('notes', () => {
     expect(await screen.findByText('Shopping')).toBeInTheDocument();
   });
 
+  test('go back to their old place when a move could not be saved', async () => {
+    mockBoardSize();
+    localStorage.setItem('notes_layout', 'board');
+    notesApi.list.mockResolvedValue(pageOf([{ ...note, board_x: 10, board_y: 10 }]));
+    jest.spyOn(notesApi, 'setPosition').mockRejectedValue(new Error('Internal server error'));
+    openLoggedIn();
+    const sticky = await screen.findByRole('button', { name: /Shopping/ });
+
+    dragBy(sticky, 500, 125);
+
+    expect(sticky.style.getPropertyValue('--x')).toBe('50%');
+    expect(await screen.findByText('Internal server error')).toBeInTheDocument();
+    expect(sticky.style.getPropertyValue('--x')).toBe('10%');
+  });
+
+  test('offer a retry when the numbers of the week do not load', async () => {
+    notesApi.stats
+      .mockRejectedValueOnce(new Error('down'))
+      .mockRejectedValueOnce(new Error('down'));
+    openLoggedIn();
+    expect(await screen.findByText('Could not load your week.')).toBeInTheDocument();
+    notesApi.stats.mockResolvedValue({ total: 1, pinned: 0, categories: [], week: [] });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText(/started this week/)).toBeInTheDocument();
+  });
+
   test('start with an example for new users', async () => {
     notesApi.list.mockResolvedValue(pageOf([]));
     const create = jest.spyOn(notesApi, 'create').mockResolvedValue({ note });
@@ -136,6 +164,45 @@ describe('to-do list', () => {
     expect(card.querySelector('.confetti')).toBeInTheDocument();
   });
 
+  test('celebrates when the last two are ticked at the same time', async () => {
+    todosApi.list.mockResolvedValue({
+      todos: [
+        { id: 1, text: 'Call Ali', is_done: false },
+        { id: 2, text: 'Buy chai', is_done: false },
+      ],
+    });
+    const answers = [];
+    jest
+      .spyOn(todosApi, 'setDone')
+      .mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    openLoggedIn();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Call Ali' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Buy chai' }));
+
+    await act(async () => answers.forEach((resolve) => resolve({ is_done: true })));
+
+    expect(await screen.findByText('All done! You have earned a chai.')).toBeInTheDocument();
+  });
+
+  test('keeps what is typed while a to-do is being added', async () => {
+    let answer;
+    jest.spyOn(todosApi, 'create').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    openLoggedIn();
+    const input = await screen.findByLabelText('New to-do');
+    await userEvent.type(input, 'Buy chai{Enter}');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Buy milk');
+
+    await act(async () => answer({ todo: { id: 2, text: 'Buy chai', is_done: false } }));
+
+    expect(await screen.findByText('Buy chai')).toBeInTheDocument();
+    expect(input).toHaveValue('Buy milk');
+  });
+
   test('shows why a to-do was not added', async () => {
     jest.spyOn(todosApi, 'create').mockRejectedValue(new Error('Too many to-dos'));
     openLoggedIn();
@@ -154,7 +221,31 @@ describe('theme', () => {
   });
 });
 
+test('the theme changes even when the browser cannot store it', async () => {
+  openLoggedIn();
+  const button = await screen.findByRole('button', { name: 'Use dark theme' });
+  jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('QuotaExceededError');
+  });
+  await userEvent.click(button);
+  await userEvent.click(await screen.findByRole('button', { name: 'Use light theme' }));
+  expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+});
+
 describe('trash', () => {
+  test('cannot be closed with Escape while a note is being deleted', async () => {
+    jest.spyOn(notesApi, 'deleteForever').mockReturnValue(new Promise(() => {}));
+    openLoggedIn('/trash');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Shopping forever' }));
+    const dialog = screen.getByRole('dialog');
+    // fireEvent answers false when the page stopped the event
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(true);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete forever' }));
+
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+  });
+
   test('restores a note', async () => {
     const restore = jest.spyOn(notesApi, 'restore').mockResolvedValue({ note });
     openLoggedIn('/trash');

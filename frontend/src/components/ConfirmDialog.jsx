@@ -17,8 +17,18 @@ export default function ConfirmDialog({
     dialogRef.current.showModal();
   }, []);
 
+  // The Escape key must not close the dialog while the request is running
+  const handleEscape = (event) => {
+    if (busy) event.preventDefault();
+  };
+
   return (
-    <dialog ref={dialogRef} aria-labelledby="dialog-title" onClose={onCancel}>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="dialog-title"
+      onCancel={handleEscape}
+      onClose={onCancel}
+    >
       <h2 id="dialog-title">{title}</h2>
       <p>{message}</p>
       {error && (

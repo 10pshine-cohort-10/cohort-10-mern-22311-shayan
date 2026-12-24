@@ -17,11 +17,14 @@ export default function useAutosave(draft, save) {
   const flush = useCallback(() => {
     queue.current = queue.current.then(async () => {
       if (!isDirty()) return true;
-      const current = latest.current;
       setStatus('saving');
       try {
-        await save(current);
-        saved.current = current;
+        // The user may type while a save is running, so go on until nothing is left
+        while (isDirty()) {
+          const current = latest.current;
+          await save(current);
+          saved.current = current;
+        }
         setStatus('saved');
         return true;
       } catch {

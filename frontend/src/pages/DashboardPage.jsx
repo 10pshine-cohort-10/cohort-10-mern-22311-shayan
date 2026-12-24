@@ -37,8 +37,11 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState(ALL_NOTES);
   const [layout, setLayout] = useState(() => localStorage.getItem(LAYOUT_KEY) || 'grid');
   const [stats, setStats] = useState(null);
+  const [statsFailed, setStatsFailed] = useState(false);
+  const [statsTry, setStatsTry] = useState(0);
   const [toast, setToast] = useState(null);
   const searchRef = useRef(null);
+  const lastMoves = useRef({}); // the newest move of every note on the board
 
   const companion = useCompanion();
   const todos = useTodos();
@@ -51,10 +54,15 @@ export default function DashboardPage() {
     const controller = new AbortController();
     notesApi
       .stats(controller.signal)
-      .then(setStats)
-      .catch(() => {}); // the list already shows connection problems
+      .then((data) => {
+        setStats(data);
+        setStatsFailed(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatsFailed(true);
+      });
     return () => controller.abort();
-  }, [notes]);
+  }, [notes, statsTry]);
 
   // "/" jumps to the search box, unless the user is typing somewhere
   const handleKey = useCallback((event) => {
@@ -105,10 +113,17 @@ export default function DashboardPage() {
   };
 
   const handlePlace = async (id, { x, y }) => {
+    const before = notes.find((note) => note.id === id);
+    const move = { x, y };
+    lastMoves.current[id] = move;
     patchNote(id, { board_x: x, board_y: y });
     try {
-      await notesApi.setPosition(id, { x, y });
+      await notesApi.setPosition(id, move);
     } catch (err) {
+      // Put the note back, unless it was moved again in the meantime
+      if (lastMoves.current[id] === move) {
+        patchNote(id, { board_x: before.board_x, board_y: before.board_y });
+      }
       setToast({ text: err.message });
     }
   };
@@ -147,7 +162,20 @@ export default function DashboardPage() {
 
       <div className="overview">
         <TodoCard data={todos} onTick={(left) => companion.say(cheerFor(left))} />
-        <WeekCard stats={stats || EMPTY_STATS} />
+        {statsFailed && !stats ? (
+          <section className="week-card">
+            <p role="alert">Could not load your week.</p>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => setStatsTry((count) => count + 1)}
+            >
+              Try again
+            </button>
+          </section>
+        ) : (
+          <WeekCard stats={stats || EMPTY_STATS} />
+        )}
       </div>
 
       <NoteFilters

@@ -1,26 +1,34 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { todosApi } from '../utils/api';
 import useWindowEvent from './useWindowEvent';
+
+const countLeft = (todos) => todos.filter((todo) => !todo.is_done).length;
 
 export default function useTodos() {
   const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadCount, setReloadCount] = useState(0);
+  const latest = useRef([]); // the newest list, also before React has drawn it
+
+  const change = useCallback((update) => {
+    latest.current = update(latest.current);
+    setTodos(latest.current);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     todosApi
       .list(controller.signal)
       .then((data) => {
-        setTodos(data.todos);
+        change(() => data.todos);
         setLoading(false);
       })
       .catch((err) => {
         if (!controller.signal.aborted) setError(err.message);
       });
     return () => controller.abort();
-  }, [reloadCount]);
+  }, [reloadCount, change]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
   useWindowEvent('todos:changed', reload);
@@ -40,13 +48,13 @@ export default function useTodos() {
   const add = (text) =>
     attempt(async () => {
       const { todo } = await todosApi.create(text);
-      setTodos((current) => [todo, ...current]);
+      change((current) => [todo, ...current]);
     });
 
   const toggle = (todo) =>
     attempt(async () => {
       const { is_done: isDone } = await todosApi.setDone(todo.id, !todo.is_done);
-      setTodos((current) =>
+      change((current) =>
         current.map((item) => (item.id === todo.id ? { ...item, is_done: isDone } : item))
       );
     });
@@ -54,9 +62,10 @@ export default function useTodos() {
   const remove = (todo) =>
     attempt(async () => {
       await todosApi.remove(todo.id);
-      setTodos((current) => current.filter((item) => item.id !== todo.id));
+      change((current) => current.filter((item) => item.id !== todo.id));
     });
 
-  const left = todos.filter((todo) => !todo.is_done).length;
-  return { todos, left, loading, error, add, toggle, remove };
+  const left = countLeft(todos);
+  const getLeft = () => countLeft(latest.current);
+  return { todos, left, getLeft, loading, error, add, toggle, remove };
 }

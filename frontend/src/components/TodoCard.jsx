@@ -5,20 +5,24 @@ import Confetti from './Confetti';
 
 // "onTick" gets the number of to-dos that are left, so the companion can cheer
 export default function TodoCard({ data, onTick }) {
-  const { todos, left, error, add, toggle, remove } = data;
+  const { todos, left, getLeft, error, add, toggle, remove } = data;
   const [text, setText] = useState('');
   const [party, setParty] = useState(0); // a new number starts new confetti
 
   const handleAdd = async (event) => {
     event.preventDefault();
-    if (text.trim() && (await add(text))) setText('');
+    if (!text.trim() || !(await add(text))) return;
+    // Keep what was typed while the request was running
+    setText((current) => (current === text ? '' : current));
   };
 
   const handleToggle = async (todo) => {
     const worked = await toggle(todo);
     if (!worked || todo.is_done) return;
-    onTick(left - 1);
-    if (left === 1) setParty((count) => count + 1); // that was the last one
+    // Counted now, because another to-do may have been ticked in the meantime
+    const nowLeft = getLeft();
+    onTick(nowLeft);
+    if (nowLeft === 0) setParty((count) => count + 1); // that was the last one
   };
 
   return (

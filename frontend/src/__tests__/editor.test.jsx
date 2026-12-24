@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { receive } from 'socket.io-client';
-import { notesApi } from '../utils/api';
+import { notesApi, saveToken } from '../utils/api';
 import { mockServer, note, openLoggedIn } from './helpers';
 
 mockServer();
@@ -56,6 +56,42 @@ describe('saving', () => {
     expect(create).toHaveBeenLastCalledWith(
       expect.objectContaining({ title: 'Untitled', category: 'Work' })
     );
+  });
+
+  test('also saves what is typed while a save is running', async () => {
+    let finish;
+    const update = jest
+      .spyOn(notesApi, 'update')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      )
+      .mockResolvedValue({ note });
+    openLoggedIn('/notes/7');
+    const title = await screen.findByLabelText('Title');
+    await userEvent.type(title, ' A');
+    await goBack();
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+
+    await userEvent.type(title, 'B');
+    await act(async () => finish({ note }));
+
+    expect(await screen.findByLabelText('Search your notes')).toBeInTheDocument();
+    expect(update).toHaveBeenLastCalledWith(7, expect.objectContaining({ title: 'Shopping AB' }));
+  });
+
+  test('never puts a note in the account of someone else', async () => {
+    const create = jest.spyOn(notesApi, 'create').mockResolvedValue({ note });
+    openLoggedIn('/notes/new');
+    await userEvent.type(await screen.findByLabelText('Title'), 'Secret');
+
+    saveToken('token of Ali');
+
+    expect(
+      await screen.findByText('Not saved. Try again', {}, { timeout: 2000 })
+    ).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
   });
 
   test('asks before leaving a note that could not be saved', async () => {
@@ -128,6 +164,27 @@ describe('a change in another window', () => {
     await changeElsewhere();
 
     expect(screen.getByLabelText('Title')).toHaveValue('Shopping today');
+  });
+
+  test('is skipped when a newer version was saved here in the meantime', async () => {
+    const edited = { ...note, title: 'Shopping now' };
+    const update = jest.spyOn(notesApi, 'update').mockResolvedValue({ note: edited });
+    openLoggedIn('/notes/7');
+    const title = await screen.findByLabelText('Title');
+    let answer;
+    notesApi.get.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    await act(async () => receive('notes:changed'));
+
+    await userEvent.type(title, ' now');
+    await waitFor(() => expect(update).toHaveBeenCalled(), { timeout: 2000 });
+    await screen.findByText('Saved');
+    await act(async () => answer({ note: changed }));
+
+    expect(title).toHaveValue('Shopping now');
   });
 
   test('appears in the list of notes', async () => {

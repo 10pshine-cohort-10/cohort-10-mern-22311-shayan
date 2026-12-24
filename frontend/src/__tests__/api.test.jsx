@@ -65,6 +65,21 @@ describe('api', () => {
     window.removeEventListener('session-expired', listener);
   });
 
+  test('does not end a newer login when an old request is refused', async () => {
+    saveToken('old');
+    const listener = jest.fn();
+    window.addEventListener('session-expired', listener);
+    fetch.mockImplementation(async () => {
+      saveToken('new');
+      return reply(401, { message: 'Invalid or expired token' });
+    });
+
+    await expect(authApi.me()).rejects.toThrow('Invalid or expired token');
+
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener('session-expired', listener);
+  });
+
   test('sends every note and to-do action to the right address', async () => {
     fetch.mockResolvedValue(reply(200, {}));
     await notesApi.setPinned(3, true);

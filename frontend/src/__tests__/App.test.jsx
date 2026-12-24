@@ -111,6 +111,23 @@ describe('authentication', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Ali');
   });
 
+  test('ignores a late answer that belongs to an old login', async () => {
+    saveToken('old');
+    let answer;
+    jest.spyOn(authApi, 'me').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    openApp('/notes');
+
+    clearToken();
+    await act(async () => window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_KEY })));
+    await act(async () => answer({ user }));
+
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
   test('forgets a login that is no longer valid', async () => {
     saveToken('old');
     jest.spyOn(authApi, 'me').mockRejectedValue(Object.assign(new Error('x'), { status: 401 }));

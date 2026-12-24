@@ -22,8 +22,14 @@ describe('noteText', () => {
     expect(countWords('<p></p>')).toBe(0);
   });
 
+  test('htmlToText keeps indentation and empty lines in code', () => {
+    const html = '<pre><code>  first\n\nsecond</code></pre><p>end</p>';
+    expect(htmlToText(html)).toBe('  first\n\nsecond\nend');
+    expect(countWords(html)).toBe(3);
+  });
+
   test('formatDate gives a readable date', () => {
-    expect(formatDate('2026-12-24T10:00:00.000Z')).toBe('24 Dec 2026');
+    expect(formatDate('2026-12-24T10:00:00')).toBe('24 Dec 2026');
   });
 
   test('downloadNote uses a file name that Windows accepts', () => {

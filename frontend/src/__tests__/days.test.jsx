@@ -5,6 +5,10 @@ const weekWith = (...daysAgo) =>
   daysAgo.map((count) => ({ day: toDayKey(lastSevenDays()[6 - count]), count: 1 }));
 
 describe('days', () => {
+  // A fixed clock, so the tests also pass at midnight
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) }));
+  afterEach(() => jest.useRealTimers());
+
   test('lastSevenDays ends with today', () => {
     const days = lastSevenDays();
     expect(days).toHaveLength(7);

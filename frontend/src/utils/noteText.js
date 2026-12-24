@@ -1,9 +1,19 @@
+const CODE_BREAK = '\uE000'; // stands for a line break in a code block, never used in real text
+
 // Turns the saved HTML into plain text. DOMParser does not run any scripts.
 export function htmlToText(html) {
   const doc = new DOMParser().parseFromString(html || '', 'text/html');
   doc.querySelectorAll('br').forEach((el) => el.replaceWith('\n'));
+  // Code keeps its empty lines, so hide its line breaks from the clean-up below
+  doc.querySelectorAll('pre').forEach((el) => {
+    el.textContent = el.textContent.replaceAll('\n', CODE_BREAK);
+  });
   doc.querySelectorAll('p, h1, h2, h3, li, pre, blockquote').forEach((el) => el.append('\n'));
-  return doc.body.textContent.replace(/\n{2,}/g, '\n').trim();
+  return doc.body.textContent
+    .replace(/\n{2,}/g, '\n')
+    .replace(/^\n/, '')
+    .trimEnd()
+    .replaceAll(CODE_BREAK, '\n');
 }
 
 // Counts the ticked items of the checklists in a note
@@ -15,7 +25,7 @@ export function countTasks(html) {
 }
 
 export function countWords(html) {
-  const text = htmlToText(html);
+  const text = htmlToText(html).trim();
   return text ? text.split(/\s+/).length : 0;
 }
 
