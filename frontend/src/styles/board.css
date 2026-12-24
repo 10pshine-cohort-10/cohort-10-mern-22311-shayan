@@ -1,0 +1,88 @@
+/* Sticky notes on a board: the one on the landing page and the one on the dashboard.
+   The components set --x and --y, the position in percent of the board. */
+
+.board {
+  position: relative;
+  height: 380px;
+  border-radius: 28px;
+  background: #35aee8;
+}
+.sticky {
+  --width: clamp(120px, 24%, 170px);
+  --height: 132px;
+
+  position: absolute;
+  /* A place near the edge of a wide board must not stick out of a narrow one */
+  top: min(var(--y), 100% - var(--height));
+  left: min(var(--x), 100% - var(--width));
+  display: grid;
+  align-content: center;
+  width: var(--width);
+  min-height: var(--height);
+  padding: 1rem;
+  border: 0;
+  border-radius: 4px 4px 26px 4px;
+  background: var(--card);
+  color: var(--night);
+  font-family: var(--title-font);
+  font-size: 1.2rem;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.sticky:active {
+  cursor: grabbing;
+}
+
+.note-board {
+  height: 680px;
+  background: var(--field) radial-gradient(var(--line) 2px, transparent 2px) 0 0 / 28px 28px;
+}
+.note-board .sticky {
+  --width: clamp(130px, 21%, 210px);
+  --height: 164px;
+
+  gap: 0.4rem;
+  align-content: start;
+  /* Notes glide when they are tidied up, or moved in another window */
+  transition:
+    top 0.55s var(--bounce),
+    left 0.55s var(--bounce);
+}
+/* Light grey paper would be hard to see on this board */
+.note-board .color-paper {
+  --card: #ffffff;
+}
+.note-board .sticky.dragged {
+  transition: none;
+}
+.note-board .sticky strong,
+.note-board .sticky span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.note-board .sticky span {
+  font-family: 'Onest Variable', sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  white-space: pre-line;
+  -webkit-line-clamp: 3;
+}
+.sticky-pin {
+  position: absolute;
+  top: -8px;
+  right: 14px;
+  fill: var(--violet);
+  color: var(--violet);
+}
+
+@media (max-width: 860px) {
+  .note-board {
+    height: 800px;
+  }
+}
